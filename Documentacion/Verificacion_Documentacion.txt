@@ -1,0 +1,10 @@
+Validación documental — 11 de noviembre de 2026
+Enlaces locales comprobados: 284; rutas y líneas válidas.
+Assets inventariados: 373; SHA-256 contrastados tras escribir documentación, sin cambios detectados.
+Scripts propios presentes en el catálogo: 23; métodos/constructores catalogados: 181.
+Mapa: bloques explícitos de GameObject y referencias externas sin expandir; no equivale al total expandido del Editor.
+Comprobados valores serializados: extensión de peces (13,4.5,13), duración solar 5 segundos.
+Bloques Markdown cerrados y enlaces internos/archivos de evidencia existentes.
+No se ejecutó Unity, Play, compilación, APK ni pruebas en dispositivo durante esta tarea documental.
+Las pruebas históricas conservan su fecha y alcance en la guía.
+No se modificaron assets del juego para crear esta documentación.

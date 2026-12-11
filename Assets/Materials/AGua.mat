@@ -62,6 +62,7 @@ Material:
     - _WaveScale: 17
     - _WaveScale_1: 15
     - _WaveSpeed: 0.05
+    - _XRMotionVectorsPass: 1
     m_Colors:
     - _ColorDeep: {r: 0.06207726, g: 0.1819968, b: 0.2924528, a: 1}
     - _ColorShallow: {r: 0.46698105, g: 0.9281967, b: 1, a: 1}

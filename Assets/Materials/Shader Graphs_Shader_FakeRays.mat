@@ -42,6 +42,7 @@ Material:
     - _QueueControl: 0
     - _QueueOffset: 0
     - _RayIntensity: 0.1
+    - _XRMotionVectorsPass: 1
     m_Colors:
     - _RayColor: {r: 0.8371702, g: 3.776172, b: 2.928985, a: 1}
   m_BuildTextureStacks: []

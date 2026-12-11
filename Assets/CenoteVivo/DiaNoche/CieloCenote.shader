@@ -9,6 +9,7 @@ Shader "CenoteVivo/CieloDiaNoche"
  #pragma fragment frag
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  float _Noche;
+ float4 _CenoteSolDireccion;
  struct A {float4 p:POSITION;}; struct V {float4 p:SV_POSITION;float3 d:TEXCOORD0;};
  V vert(A i){V o;o.p=TransformObjectToHClip(i.p.xyz);o.d=i.p.xyz;return o;}
  float hash(float3 p){p=frac(p*.1031);p+=dot(p,p.yzx+33.33);return frac((p.x+p.y)*p.z);}
@@ -21,7 +22,7 @@ Shader "CenoteVivo/CieloDiaNoche"
  float cloud=noise(d*7+float3(_Time.y*.002,0,0))*.65+noise(d*17)*.35;
  cloud=smoothstep(.52,.74,cloud)*smoothstep(-.02,.20,d.y);
  col=lerp(col,lerp(float3(.92,.91,.82),float3(.06,.09,.15),n),cloud*lerp(.65,.30,n));
- float3 sd=normalize(float3(-.35,.5,.55));float sun=dot(d,sd);
+ float3 sd=normalize(_CenoteSolDireccion.xyz+float3(0,0.0001,0));float sun=dot(d,sd);
  col+=float3(1,.78,.4)*(pow(saturate(sun),360)*2+pow(saturate(sun),18)*.1)*(1-n);
  float3 md=normalize(float3(.28,.64,.48));float moon=dot(d,md);
  col+=float3(.66,.78,1)*(smoothstep(.99915,.99955,moon)*1.4+pow(saturate(moon),70)*.08)*n;

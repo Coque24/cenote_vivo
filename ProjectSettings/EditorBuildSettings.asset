@@ -11,5 +11,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/CenoteVivo_Peces.unity
     guid: 46be5cf35d052550f92fb6d279fd47f6
+  - enabled: 1
+    path: Assets/Scenes/CenoteVivo_AR.unity
+    guid: d10e7beac72cd8f1c8573ce0372806eb
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

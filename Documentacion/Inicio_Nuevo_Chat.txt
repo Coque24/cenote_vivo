@@ -1,0 +1,48 @@
+ACTUALIZACIÓN 12 NOVIEMBRE 2026
+Primero lee Documentacion/Cambio_FBX_20261112.md. La escena CenoteVivo_Peces usa Assets/Prefabs/CenoteVivoFinal/Cenote.fbx, con su instancia CenoteVivoRoot/Cenote_FBX. La geometría procedimental anterior y sus herramientas se archivaron fuera del proyecto. Los cambios siguen sin commit. El contexto siguiente procede del 11 de noviembre.
+
+Quiero continuar mi proyecto Unity «Cenote Vivo». Primero lee la guía y revisa el estado guardado del proyecto; después realiza la tarea que te indique, conservando los sistemas existentes.
+
+PROYECTO:
+/home/coque/Documents/ITD/semestre5/graficos/unity/blockout
+
+GUÍA PRINCIPAL, revisada el 11 de noviembre de 2026:
+/home/coque/Documents/ITD/semestre5/graficos/unity/blockout/Documentacion/CenoteVivo_Continuidad.md
+
+CONSULTAS ADICIONALES:
+- Documentacion/Funciones_y_Scripts.md: 23 scripts propios, 181 métodos/constructores con explicación y línea.
+- Documentacion/Mapa_Escenas.md: jerarquías, referencias y OnClick de principal y HD.
+- Documentacion/Inventario_Assets.csv: rutas/GUID/hashes de 373 archivos de Assets; las referencias directas no demuestran que un recurso esté sin usar.
+- Documentacion/Datos_Revision.json: versiones y conteos de esta revisión.
+- Guías, capturas y respaldos anteriores: /home/coque/Documents/Codex/2026-10-22/new-chat/outputs
+
+ESCENA HABITUAL:
+Assets/Scenes/CenoteVivo_Peces.unity. Es la única habilitada en Build Settings.
+La escena CenoteVivo_AltaCalidad.unity es independiente, más costosa y no tiene el menú/HUD de la principal.
+
+ENTORNO:
+Unity 6000.6.3f1; URP 17.6.0; uGUI 2.6.0 con TextMeshPro; Input System 1.20.0; Pipeline 0.9.0-exp.1. Aplicación horizontal, prioridad Android económico. El perfil predeterminado Android es Mobile; el Editor estaba configurado en PC. No asumir que hay AR completa o un APK validado.
+
+ARQUITECTURA:
+- MenuCenote en CanvasPrincipal activa Inicio, Objetivo, Créditos y Explorador dentro de la misma escena.
+- CardumenCenote en CenoteVivoRoot/VidaCenote/VolumenPeces conserva el enum Normal=0, Danado=1, Contaminado=2 y publica EstadoCambiado.
+- AmbienteCenote escucha ese evento y cambia agua, vegetación, escombros y niebla; ControlesCenote actualiza el HUD.
+- VistasProfilerCenote utiliza una sola cámara: original, alejada a 30 y lejana a 70. Sus tres botones se conectan en Start.
+- CicloDiaNocheCenote conecta su botón en Awake. Simula de 06:00 a 18:00 en 5 segundos rotando el Directional Light, oscureciendo cielo/ambiente y encendiendo gradualmente cuatro faroles con emisión Shader Graph y Point Lights. Volver al día invierte el recorrido. No es un ciclo automático de 24 h.
+- UI/Scripts centraliza estilos reutilizables y eventos visuales. Tema: UI/TemaCenote.asset; logo institucional: Resources/UI/Marista.png.
+- Anclajes vegetales y sujeciones de faroles son geometría estática; no son anclajes AR y no se reajustan si cambias la roca.
+
+DATOS ACTUALES QUE DIFIEREN DE GUÍAS ANTIGUAS:
+La escena guarda 56 peces y semiejes (13, 4.5, 13), aunque el script todavía tiene otros valores predeterminados. Revisar visualmente contención: no hay evasión de obstáculos. Duración solar guardada: 5 s, aunque un mensaje del generador antiguo menciona 6.
+
+AL CONTINUAR:
+1. Lee AGENTS.md/skills aplicables del entorno y revisa Git y cambios sin guardar antes de editar. Ya había cambios no confirmados de ciclo solar/anclajes; no descartarlos.
+2. Reutiliza los controladores y listeners actuales. No regeneres toda la escena ni ejecutes el diseño de menú antiguo. Las herramientas Editor son de construcción, no pasos de inicio.
+3. Conserva GUID y referencias. Para cambios de escena/materiales, usa el Editor/API de Unity cuando esté disponible; si no hay acceso, documenta lo que no puedes validar.
+4. Conserva el logo oficial, legibilidad, funcionamiento y rendimiento móvil; mantén HD separada.
+5. Prueba lo afectado e informa con precisión. Las pruebas de UI registradas son del 28 de octubre y ciclo/anclajes del 5 de noviembre; la documentación del 11 de noviembre se preparó leyendo archivos, sin repetir Play ni probar Android.
+
+Si no puedes acceder a las rutas locales, usa la guía adjunta como contexto y solicita únicamente los archivos necesarios para la tarea; no inventes el estado de Unity ni des por leídos los archivos locales.
+
+MI SIGUIENTE TAREA:
+[Escribir aquí el cambio que quiero realizar.]

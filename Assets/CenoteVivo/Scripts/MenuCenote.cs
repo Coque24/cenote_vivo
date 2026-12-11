@@ -12,7 +12,7 @@ public sealed class MenuCenote : MonoBehaviour
     public GameObject[] etiquetasLogo;
     Sprite ultimoLogo; bool logoInicializado;
     Rect ultimaZona; int ancho, alto;
-    void Awake(){if(Application.isPlaying)MostrarInicio();ActualizarLogo();}
+    void Awake(){if(Application.isPlaying){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=false;Screen.orientation=ScreenOrientation.LandscapeLeft;MostrarInicio();}ActualizarLogo();}
     void Update()
     {
         if(!logoInicializado || ultimoLogo!=logoUniversidad)ActualizarLogo();
@@ -51,4 +51,6 @@ public sealed class MenuCenote : MonoBehaviour
     public void MostrarObjetivo()=>Mostrar(objetivo,false);
     public void MostrarCreditos()=>Mostrar(creditos,false);
     public void AccederAlCenote()=>Mostrar(null,true);
+    public const string EscenaModoAR="CenoteVivo_AR";
+    public void AbrirModoAR()=>UnityEngine.SceneManagement.SceneManager.LoadScene(EscenaModoAR);
 }

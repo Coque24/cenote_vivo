@@ -1,0 +1,2606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cenote Vivo — Presentación Interactiva 3D &amp; Realidad Aumentada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-stage: #071719;
+    --bg-slide: #F7FAFA;
+    --surface: #FFFFFF;
+    --surface-soft: #EEF6F6;
+    --surface-dark: #0B2326;
+    --surface-dark-2: #103236;
+    --teal: #14B8A6;
+    --teal-bright: #35D6B1;
+    --teal-deep: #0F766E;
+    --blue-water: #0284C7;
+    --amber: #B45309;
+    --earth: #6B4C3B;
+    --coral: #E07A5F;
+    --ink: #0B191B;
+    --ink-muted: #475E61;
+    --ink-soft: #6C8285;
+    --border-light: rgba(15, 118, 110, 0.13);
+    --shadow-card: 0 12px 32px rgba(11, 35, 38, 0.07), 0 2px 6px rgba(11, 35, 38, 0.04);
+    --shadow-hero: 0 20px 50px rgba(11, 35, 38, 0.14);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --slide-w: 1280px;
+    --slide-h: 720px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-stage);
+    color: var(--ink);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Progress Bar */
+  .progress-track {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    z-index: 60;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 7.14%;
+    background: linear-gradient(90deg, var(--teal), var(--teal-bright));
+    box-shadow: 0 0 12px rgba(53, 214, 177, 0.6);
+    transition: width 0.45s var(--ease-out);
+  }
+
+  /* Viewport / Deck Stage */
+  .deck-viewport {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(20, 184, 166, 0.14), transparent 45%),
+      radial-gradient(circle at 80% 85%, rgba(2, 132, 199, 0.12), transparent 50%),
+      var(--bg-stage);
+  }
+
+  .deck-stage {
+    position: relative;
+    width: var(--slide-w);
+    height: var(--slide-h);
+    transform-origin: center center;
+    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.55);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--bg-slide);
+  }
+
+  /* Slide Base */
+  .slide {
+    position: absolute;
+    inset: 0;
+    width: var(--slide-w);
+    height: var(--slide-h);
+    padding: 46px 56px 40px;
+    background:
+      radial-gradient(circle at 88% 12%, rgba(20, 184, 166, 0.09), transparent 42%),
+      radial-gradient(circle at 12% 90%, rgba(2, 132, 199, 0.06), transparent 45%),
+      var(--bg-slide);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(36px) scale(0.985);
+    transition: opacity 0.52s var(--ease-out), transform 0.55s var(--ease-out);
+    overflow: hidden;
+  }
+
+  .slide.is-prev {
+    transform: translateX(-36px) scale(0.985);
+  }
+
+  .slide.is-active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0) scale(1);
+    z-index: 2;
+  }
+
+  .slide--dark {
+    background:
+      radial-gradient(circle at 82% 18%, rgba(53, 214, 177, 0.14), transparent 45%),
+      radial-gradient(circle at 14% 84%, rgba(2, 132, 199, 0.14), transparent 45%),
+      linear-gradient(155deg, #07191C 0%, #0C282C 55%, #081C1F 100%);
+    color: #F1FAFA;
+  }
+
+  /* Staggered Entrance Animations */
+  [data-animate] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.6s var(--ease-out), transform 0.65s var(--ease-out);
+    transition-delay: var(--delay, 0ms);
+  }
+  [data-animate="left"] { transform: translateX(-22px); }
+  [data-animate="right"] { transform: translateX(22px); }
+  [data-animate="scale"] { transform: scale(0.94); }
+
+  .slide.is-active [data-animate] {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+
+  /* Slide Header & Typography */
+  .slide-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--teal-deep);
+    background: rgba(20, 184, 166, 0.11);
+    border: 1px solid rgba(20, 184, 166, 0.25);
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .slide--dark .kicker {
+    color: var(--teal-bright);
+    background: rgba(53, 214, 177, 0.12);
+    border-color: rgba(53, 214, 177, 0.3);
+  }
+
+  h1.hero-title {
+    font-size: 84px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 0.98;
+    color: var(--ink);
+  }
+  h1.hero-title span {
+    background: linear-gradient(120deg, var(--teal-deep), var(--teal));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  h2.slide-title {
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+  .slide--dark h2.slide-title { color: #FFFFFF; }
+  .slide-title .accent { color: var(--teal-deep); }
+  .slide--dark .slide-title .accent { color: var(--teal-bright); }
+
+  p.slide-subtitle {
+    margin-top: 8px;
+    font-size: 18px;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    max-width: 820px;
+  }
+  .slide--dark p.slide-subtitle { color: #B5D2D4; }
+
+  .slide-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-soft);
+    padding-top: 10px;
+  }
+  .slide--dark .slide-footer { color: #7DA3A6; }
+
+  .slide-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .slide--dark .slide-num { color: #84B2B5; }
+
+  /* Reusable Cards & Pills */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 18px;
+    box-shadow: var(--shadow-card);
+    padding: 20px 22px;
+  }
+  .slide--dark .card {
+    background: rgba(16, 50, 54, 0.78);
+    border-color: rgba(53, 214, 177, 0.18);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+  }
+
+  .icon-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 184, 166, 0.12);
+    color: var(--teal-deep);
+    flex-shrink: 0;
+  }
+  .icon-badge--coral { background: rgba(224, 122, 95, 0.14); color: #C95B3E; }
+  .icon-badge--blue { background: rgba(2, 132, 199, 0.12); color: #0369A1; }
+  .icon-badge--dark { background: rgba(53, 214, 177, 0.16); color: var(--teal-bright); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    color: var(--ink);
+    box-shadow: 0 4px 12px rgba(11, 35, 38, 0.04);
+  }
+  .pill--teal {
+    background: rgba(20, 184, 166, 0.12);
+    border-color: rgba(20, 184, 166, 0.3);
+    color: var(--teal-deep);
+  }
+  .slide--dark .pill {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(53, 214, 177, 0.25);
+    color: #E2F7F6;
+  }
+
+  .code-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(20, 184, 166, 0.12);
+    color: var(--teal-deep);
+  }
+  .slide--dark .code-chip {
+    background: rgba(53, 214, 177, 0.16);
+    color: var(--teal-bright);
+  }
+
+  /* Slide 1: Cover */
+  .cover-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .cover-badge-img {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    object-fit: contain;
+    background: #FFFFFF;
+    padding: 4px;
+    box-shadow: 0 10px 24px rgba(11, 35, 38, 0.12);
+    border: 2px solid #FFFFFF;
+  }
+  .marista-logo {
+    height: 52px;
+    width: auto;
+    object-fit: contain;
+  }
+  .cover-center {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 36px;
+    align-items: center;
+  }
+  .cover-lead {
+    font-size: 23px;
+    line-height: 1.42;
+    color: var(--ink-muted);
+    margin-top: 18px;
+    max-width: 680px;
+  }
+  .cover-meta {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 36px;
+    margin-top: 34px;
+    justify-content: start;
+  }
+  .meta-item strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .meta-item span {
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  .cover-preview-card {
+    background: var(--surface-dark);
+    border-radius: 22px;
+    padding: 12px;
+    box-shadow: var(--shadow-hero);
+    border: 1px solid rgba(53, 214, 177, 0.25);
+    position: relative;
+  }
+  .cover-preview-card img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 14px;
+    display: block;
+  }
+  .cover-preview-tag {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 8px 4px;
+    color: #D7F5F2;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  /* Slide 2: Karst Aquifer */
+  .grid-2-asym {
+    display: grid;
+    grid-template-columns: 0.95fr 1.05fr;
+    gap: 30px;
+    align-items: center;
+    flex: 1;
+    margin: 14px 0 6px;
+  }
+  .stack-3 {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .info-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
+  }
+  .info-row h3 {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .info-row p {
+    font-size: 14px;
+    line-height: 1.42;
+    color: var(--ink-muted);
+  }
+  .diagram-panel {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: var(--shadow-card);
+  }
+  .diagram-caption {
+    margin-top: 14px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .diagram-caption span { color: var(--teal-deep); }
+
+  /* SVG Water Animations */
+  @keyframes rainFall {
+    0% { transform: translateY(-10px); opacity: 0; }
+    30% { opacity: 0.9; }
+    100% { transform: translateY(22px); opacity: 0; }
+  }
+  @keyframes flowDash {
+    to { stroke-dashoffset: -36; }
+  }
+  @keyframes ripplePulse {
+    0%, 100% { transform: scaleX(1); opacity: 0.7; }
+    50% { transform: scaleX(1.04); opacity: 1; }
+  }
+  .svg-rain { animation: rainFall 1.8s linear infinite; }
+  .svg-flow { stroke-dasharray: 8 10; animation: flowDash 1.6s linear infinite; }
+  .svg-flow-slow { stroke-dasharray: 10 12; animation: flowDash 2.6s linear infinite; }
+
+  /* Slide 3: Contamination */
+  .stats-layout {
+    display: grid;
+    grid-template-columns: 0.72fr 1.28fr;
+    gap: 22px;
+    flex: 1;
+    margin: 18px 0 8px;
+  }
+  .big-stat-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 30px;
+    background: linear-gradient(160deg, #FFFFFF 0%, #FDF6F3 100%);
+    border-color: rgba(107, 76, 59, 0.16);
+  }
+  .big-stat-num {
+    font-size: 96px;
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    color: var(--earth);
+    margin-bottom: 16px;
+  }
+  .big-stat-desc {
+    font-size: 18px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  .big-stat-src {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  .grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 16px;
+  }
+  .stat-mini h3 {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 10px 0 6px;
+  }
+  .stat-mini p {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--ink-muted);
+  }
+
+  /* Slide 4: Double Problem */
+  .dual-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    flex: 1;
+    margin: 16px 0 12px;
+  }
+  .problem-card {
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .problem-card h3 {
+    font-size: 21px;
+    font-weight: 800;
+    margin-top: 4px;
+  }
+  .clean-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .clean-list li {
+    position: relative;
+    padding-left: 20px;
+    font-size: 16px;
+    line-height: 1.42;
+    color: var(--ink-muted);
+  }
+  .clean-list li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 9px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--teal);
+  }
+  .bridge-banner {
+    background: linear-gradient(135deg, #0D2D30, #114448);
+    color: #FFFFFF;
+    border-radius: 16px;
+    padding: 16px 28px;
+    text-align: center;
+    box-shadow: 0 16px 36px rgba(13, 45, 48, 0.22);
+    border: 1px solid rgba(53, 214, 177, 0.35);
+  }
+  .bridge-banner strong {
+    display: block;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--teal-bright);
+  }
+  .bridge-banner span {
+    font-size: 15px;
+    color: #D9F2F0;
+  }
+
+  /* Slide 5: What is Cenote Vivo */
+  .hero-split {
+    display: grid;
+    grid-template-columns: 0.92fr 1.08fr;
+    gap: 34px;
+    align-items: center;
+    flex: 1;
+    margin: 12px 0;
+  }
+  .motto {
+    margin: 18px 0;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .motto .t1 { color: var(--ink); }
+  .motto .t2 { color: var(--teal-deep); }
+  .motto .t3 { color: var(--teal); }
+  .pills-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .device-frame {
+    background: #0A1D20;
+    border-radius: 22px;
+    padding: 12px;
+    box-shadow: var(--shadow-hero);
+    border: 1px solid rgba(53, 214, 177, 0.28);
+  }
+  .device-frame img {
+    width: 100%;
+    display: block;
+    border-radius: 13px;
+  }
+
+  /* Slide 6: Learn by Experimenting */
+  .states-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin: 14px 0;
+  }
+  .state-card {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 12px;
+    border: 2px solid transparent;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    transition: transform 0.3s var(--ease-out), border-color 0.3s, box-shadow 0.3s;
+  }
+  .state-card:hover { transform: translateY(-4px); }
+  .state-card.is-selected {
+    border-color: var(--teal);
+    box-shadow: 0 18px 36px rgba(20, 184, 166, 0.16);
+  }
+  .state-card[data-state="danado"].is-selected { border-color: #D97706; }
+  .state-card[data-state="contaminado"].is-selected { border-color: #9A3412; }
+  .state-card img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 11px;
+    display: block;
+  }
+  .state-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 10px 4px 2px;
+  }
+  .state-meta strong { font-size: 18px; font-weight: 800; }
+  .state-fish { font-size: 14px; font-weight: 700; color: var(--teal-deep); }
+  .state-fish span { font-size: 24px; font-weight: 800; margin-right: 3px; }
+  .state-card[data-state="danado"] .state-fish { color: #B45309; }
+  .state-card[data-state="contaminado"] .state-fish { color: #9A3412; }
+  .state-params {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    padding: 2px 4px 4px;
+  }
+  .learning-compare {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+  .learning-box {
+    padding: 15px 20px;
+  }
+  .learning-box strong { display: block; font-size: 16px; margin-bottom: 4px; }
+  .learning-box p { font-size: 14px; color: var(--ink-muted); line-height: 1.4; }
+  .learning-box--active {
+    border-color: rgba(20, 184, 166, 0.45);
+    background: linear-gradient(135deg, #FFFFFF 0%, #ECFDF9 100%);
+  }
+
+  /* Slide 7: Architecture / 6 Cards */
+  .grid-3x2 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 16px;
+    flex: 1;
+    margin: 16px 0 8px;
+  }
+  .tech-card {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .tech-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .tech-metric {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--teal-deep);
+    background: rgba(20, 184, 166, 0.11);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .tech-card h3 { font-size: 17px; font-weight: 800; margin-bottom: 5px; }
+  .tech-card p { font-size: 13.5px; line-height: 1.42; color: var(--ink-muted); }
+
+  /* Slide 8: Visual Construction (4 cards) */
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    flex: 1;
+    margin: 18px 0 8px;
+  }
+  .visual-card {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .visual-media {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    background: #0A1D20;
+  }
+  .visual-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .split-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    height: 100%;
+    background: #FFFFFF;
+  }
+  .split-half {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+  }
+  .split-badge {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    background: rgba(11, 25, 27, 0.85);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .visual-body {
+    padding: 12px 6px 4px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .visual-body h3 { font-size: 16.5px; font-weight: 800; line-height: 1.25; }
+  .visual-body p { font-size: 13.5px; line-height: 1.42; color: var(--ink-muted); }
+
+  /* Slide 9: HUD Annotated */
+  .ui-layout {
+    display: grid;
+    grid-template-columns: 1.32fr 0.68fr;
+    gap: 28px;
+    align-items: center;
+    flex: 1;
+    margin: 14px 0 6px;
+  }
+  .hud-annotated {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--shadow-hero);
+    border: 2px solid rgba(20, 184, 166, 0.35);
+    background: #0B1D1F;
+  }
+  .hud-annotated img {
+    width: 100%;
+    display: block;
+  }
+  .hud-pin {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    white-space: nowrap;
+  }
+  .hud-pin::before {
+    content: "";
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.25);
+  }
+
+  /* Slide 10: AR 1/2 */
+  .ar-intro-grid {
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 30px;
+    align-items: center;
+    flex: 1;
+    margin: 12px 0 4px;
+  }
+  .ar-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .ar-step-card {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 15px 18px;
+  }
+  .ar-step-num {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--teal), var(--teal-bright));
+    color: #062123;
+    font-weight: 800;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ar-step-card h3 { font-size: 16.5px; font-weight: 700; color: #FFFFFF; margin-bottom: 3px; }
+  .ar-step-card p { font-size: 13.5px; line-height: 1.42; color: #B9D8DA; }
+  .target-showcase {
+    background: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    color: var(--ink);
+    box-shadow: 0 24px 54px rgba(0, 0, 0, 0.42);
+    border: 2px solid rgba(53, 214, 177, 0.5);
+    text-align: center;
+  }
+  .target-frame {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #F4F8F8;
+    border: 1px dashed rgba(15, 118, 110, 0.35);
+    padding: 8px;
+  }
+  .target-frame img {
+    width: 290px;
+    height: 365px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+    border-radius: 10px;
+  }
+  .target-caption {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--teal-deep);
+  }
+  .ar-magic-scene {
+    background: radial-gradient(circle at 58% 44%, rgba(20, 184, 166, 0.22), rgba(7, 23, 25, 0.96) 72%);
+    border-radius: 22px;
+    padding: 16px 18px 14px;
+    box-shadow: 0 24px 54px rgba(0, 0, 0, 0.45);
+    border: 1.5px solid rgba(53, 214, 177, 0.42);
+    text-align: center;
+  }
+  .ar-magic-stage {
+    border-radius: 16px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #071B1E 0%, #0D2D31 62%, #13363A 100%);
+    border: 1px solid rgba(53, 214, 177, 0.2);
+  }
+  .ar-magic-caption {
+    margin-top: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--teal-bright);
+  }
+  @keyframes arFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-7px); }
+  }
+  .ar-float-group {
+    animation: arFloat 3.6s ease-in-out infinite;
+  }
+
+  /* Slide 11: AR 2/2 + Live Interactive Simulator */
+  .ar-tech-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 28px;
+    align-items: stretch;
+    flex: 1;
+    margin: 12px 0 4px;
+  }
+  .ar-spec-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 13px;
+  }
+  .ar-spec-card {
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ar-spec-card h3 { font-size: 15.5px; font-weight: 700; color: #FFFFFF; }
+  .ar-spec-card p { font-size: 13px; line-height: 1.42; color: #B4D4D6; }
+
+  /* Interactive Phone Simulator */
+  .ar-phone-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .ar-phone {
+    width: 286px;
+    height: 454px;
+    border-radius: 28px;
+    background: #041012;
+    border: 4px solid #224B4F;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px;
+    cursor: grab;
+  }
+  .ar-phone:active { cursor: grabbing; }
+  .ar-camera-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(20, 184, 166, 0.16), transparent 60%),
+      linear-gradient(180deg, #162426 0%, #1F2D2F 55%, #121D1F 100%);
+    pointer-events: none;
+  }
+  .ar-hud-top {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ar-btn-ui {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(11, 29, 32, 0.85);
+    border: 1px solid rgba(53, 214, 177, 0.35);
+    color: #FFFFFF;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .ar-btn-ui:hover { background: rgba(20, 184, 166, 0.32); }
+  .ar-btn-ui:active { transform: scale(0.95); }
+
+  .ar-stage-3d {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 750px;
+  }
+  .ar-pivot {
+    position: relative;
+    width: 196px;
+    height: 196px;
+    transform-style: preserve-3d;
+    transition: transform 0.08s linear;
+  }
+  .ar-target-plane {
+    position: absolute;
+    inset: 12px;
+    border-radius: 14px;
+    background: #FFFFFF;
+    padding: 5px;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+    transform: translateZ(-6px);
+  }
+  .ar-target-plane img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 10px;
+    pointer-events: none;
+  }
+  .ar-cenote-holo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 176px;
+    height: 118px;
+    margin-left: -88px;
+    margin-top: -64px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid var(--teal-bright);
+    box-shadow: 0 16px 34px rgba(53, 214, 177, 0.35);
+    transform: translateZ(36px);
+    background: #0A2528;
+  }
+  .ar-cenote-holo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .ar-cenote-badge {
+    position: absolute;
+    bottom: 5px;
+    left: 6px;
+    right: 6px;
+    background: rgba(7, 23, 25, 0.85);
+    color: var(--teal-bright);
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 3px 6px;
+    border-radius: 6px;
+    text-align: center;
+  }
+
+  .ar-hud-bottom {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ar-gesture-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(11, 29, 32, 0.88);
+    border: 1px solid rgba(53, 214, 177, 0.3);
+    border-radius: 12px;
+    padding: 7px 10px;
+    color: #E2F7F6;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .ar-gesture-pill img { width: 16px; height: 16px; }
+  .ar-sim-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(7, 23, 25, 0.92);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: #B4D4D6;
+  }
+  .ar-sim-controls input[type="range"] {
+    flex: 1;
+    accent-color: var(--teal-bright);
+    cursor: pointer;
+  }
+  .ar-telemetry {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--teal-bright);
+    margin-top: 6px;
+  }
+
+  /* Slide 12: Community Reach */
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    flex: 1;
+    margin: 22px 0 18px;
+  }
+  .reach-card {
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .reach-card h3 { font-size: 21px; font-weight: 800; }
+  .reach-card p { font-size: 15.5px; line-height: 1.5; color: var(--ink-muted); }
+  .goal-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 18px 26px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1.5px solid rgba(20, 184, 166, 0.32);
+    box-shadow: var(--shadow-card);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Slide 13: Roadmap */
+  .roadmap-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    flex: 1;
+    margin: 16px 0 8px;
+  }
+  .roadmap-card {
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .roadmap-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 800;
+  }
+  .dot-glow {
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 12px var(--teal);
+  }
+  .check-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .check-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .check-mark {
+    color: var(--teal-deep);
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .next-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .next-item strong { display: block; font-size: 15.5px; font-weight: 700; }
+  .next-item span { font-size: 13.5px; color: var(--ink-muted); line-height: 1.4; }
+
+  /* Slide 14: Closing */
+  .closing-grid {
+    display: grid;
+    grid-template-columns: 1.28fr 0.72fr;
+    gap: 36px;
+    align-items: center;
+    flex: 1;
+  }
+  .closing-title {
+    font-size: 68px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    color: var(--ink);
+  }
+  .closing-thanks {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--teal-deep);
+    margin-top: 14px;
+  }
+  .qr-card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 26px;
+    padding: 28px;
+    box-shadow: var(--shadow-hero);
+    text-align: center;
+  }
+  .qr-card img {
+    width: 250px;
+    height: 250px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 16px;
+  }
+  .qr-url {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .qr-sub {
+    font-size: 14px;
+    color: var(--ink-muted);
+    margin-top: 4px;
+  }
+
+  /* Floating Control Dock */
+  .control-dock {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(8, 25, 27, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(53, 214, 177, 0.25);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    color: #E5F9F8;
+  }
+  .dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: #E5F9F8;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.18s, transform 0.15s;
+  }
+  .dock-btn:hover { background: rgba(53, 214, 177, 0.24); }
+  .dock-btn:active { transform: scale(0.96); }
+  .dock-btn--primary {
+    background: linear-gradient(135deg, var(--teal), var(--teal-bright));
+    color: #062022;
+  }
+  .dock-btn--primary:hover {
+    background: linear-gradient(135deg, var(--teal-bright), #60E8C9);
+  }
+  .dock-counter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 0 8px;
+    color: var(--teal-bright);
+    min-width: 58px;
+    text-align: center;
+  }
+  .dock-sep {
+    width: 1px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  /* Overview Grid Modal */
+  .overview-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(6, 20, 22, 0.94);
+    backdrop-filter: blur(12px);
+    padding: 36px 48px;
+    overflow-y: auto;
+    display: none;
+  }
+  .overview-modal.is-open { display: block; }
+  .overview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #FFFFFF;
+    margin-bottom: 24px;
+  }
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 16px;
+  }
+  .overview-item {
+    background: rgba(16, 50, 54, 0.72);
+    border: 1.5px solid rgba(53, 214, 177, 0.22);
+    border-radius: 14px;
+    padding: 14px 16px;
+    color: #E6F8F7;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: transform 0.18s, border-color 0.18s, background 0.18s;
+  }
+  .overview-item:hover {
+    transform: translateY(-3px);
+    border-color: var(--teal-bright);
+    background: rgba(20, 68, 72, 0.9);
+  }
+  .overview-item.is-current {
+    border-color: var(--teal-bright);
+    box-shadow: 0 0 0 2px rgba(53, 214, 177, 0.25);
+  }
+  .overview-item span {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--teal-bright);
+    margin-bottom: 5px;
+  }
+  .overview-item strong {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  /* Print / PDF Export Rules */
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+  @media print {
+    html, body {
+      width: 1280px !important;
+      height: auto !important;
+      overflow: visible !important;
+      background: #FFFFFF !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .progress-track,
+    .control-dock,
+    .overview-modal,
+    .no-print {
+      display: none !important;
+    }
+    .deck-viewport {
+      position: static !important;
+      display: block !important;
+      background: none !important;
+    }
+    .deck-stage {
+      width: 1280px !important;
+      height: auto !important;
+      transform: none !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      overflow: visible !important;
+    }
+    .slide {
+      position: relative !important;
+      inset: auto !important;
+      width: 1280px !important;
+      height: 720px !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      transform: none !important;
+      page-break-after: always !important;
+      break-after: page !important;
+      overflow: hidden !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .slide:last-child {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+    [data-animate] {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="deck-viewport" id="deckViewport">
+  <main class="deck-stage" id="deckStage">
+
+    <!-- SLIDE 1: PORTADA -->
+    <section class="slide is-active" data-title="Portada — Cenote Vivo">
+      <div class="cover-top" data-animate style="--delay:40ms">
+        <img src="presentacion_assets/CenoteVivoTarget.jpg" alt="Insignia Cenote Vivo" class="cover-badge-img" />
+        <img src="presentacion_assets/Marista.png" alt="Universidad Marista Mérida" class="marista-logo" />
+      </div>
+
+      <div class="cover-center">
+        <div>
+          <span class="kicker" data-animate style="--delay:80ms">Educación Ambiental · 3D &amp; Realidad Aumentada</span>
+          <h1 class="hero-title" data-animate style="--delay:130ms">Cenote <span>Vivo</span></h1>
+          <p class="cover-lead" data-animate style="--delay:180ms">
+            Educación ambiental inmersiva para conocer, valorar y conservar los ecosistemas subterráneos de Yucatán desde cualquier teléfono Android.
+          </p>
+          <div class="cover-meta" data-animate style="--delay:240ms">
+            <div class="meta-item">
+              <strong>Jorge Carlos Trujeque Díaz</strong>
+              <span>Autor</span>
+            </div>
+            <div class="meta-item">
+              <strong>Gráficos por computadora</strong>
+              <span>Quinto semestre</span>
+            </div>
+            <div class="meta-item">
+              <strong>Luis de Jesús López Hernández</strong>
+              <span>Profesor</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cover-preview-card" data-animate="scale" style="--delay:200ms">
+          <img src="presentacion_assets/menu_principal.png" alt="Menú principal Cenote Vivo" />
+          <div class="cover-preview-tag">
+            <span>App Android 3D + Realidad Aumentada</span>
+            <span>Explora · Comprende · Cuida</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Universidad Marista de Mérida · Patrimonio Natural de Yucatán</span>
+        <span class="slide-num">01 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: ACUÍFERO DE YUCATÁN -->
+    <section class="slide" data-title="¿De dónde viene el agua que bebes en Yucatán?">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Contexto hidrogeológico</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">¿De dónde viene el agua que bebes en <span class="accent">Yucatán</span>?</h2>
+        </div>
+      </div>
+
+      <div class="grid-2-asym">
+        <div class="stack-3">
+          <div class="card info-row" data-animate="left" style="--delay:120ms">
+            <div class="icon-badge">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <div>
+              <h3>De debajo de la tierra</h3>
+              <p>Casi no hay ríos en la superficie: la lluvia se filtra por la roca caliza porosa y forma un gran acuífero subterráneo.</p>
+            </div>
+          </div>
+
+          <div class="card info-row" data-animate="left" style="--delay:190ms">
+            <div class="icon-badge">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </div>
+            <div>
+              <h3>Miles de ventanas a esa agua</h3>
+              <p>Se estiman entre <strong>7,000 y 10,000 cenotes</strong> distribuidos en toda la península de Yucatán.</p>
+            </div>
+          </div>
+
+          <div class="card info-row" data-animate="left" style="--delay:260ms">
+            <div class="icon-badge">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.46-3.44 6-7 6-3.56 0-7.56-2.54-8.5-6z"/><path d="M18 12v.5"/><path d="M2 12c1.5-2 3-2 4.5 0-1.5 2-3 2-4.5 0z"/></svg>
+            </div>
+            <div>
+              <h3>Vida que no existe en otro lugar</h3>
+              <p>Especies endémicas como la dama blanca ciega y la anguila ciega, adaptadas a la oscuridad total.</p>
+            </div>
+          </div>
+        </div>
+
+        <div data-animate="right" style="--delay:160ms">
+          <div class="diagram-panel">
+            <svg viewBox="0 0 560 280" width="100%" aria-label="Diagrama del acuífero kárstico de Yucatán">
+              <defs>
+                <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EAF6F6"/><stop offset="100%" stop-color="#F7FAFA"/></linearGradient>
+                <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#14B8A6"/><stop offset="100%" stop-color="#0F5C66"/></linearGradient>
+              </defs>
+              <rect width="560" height="280" rx="14" fill="url(#skyG)"/>
+              <!-- Rain -->
+              <g stroke="#0284C7" stroke-width="2" stroke-linecap="round" class="svg-rain">
+                <line x1="395" y1="16" x2="390" y2="32"/><line x1="425" y1="12" x2="420" y2="28"/>
+                <line x1="455" y1="18" x2="450" y2="34"/><line x1="485" y1="14" x2="480" y2="30"/>
+                <line x1="515" y1="18" x2="510" y2="34"/>
+              </g>
+              <text x="455" y="48" font-size="13" font-weight="700" fill="#0B191B" text-anchor="middle">Lluvia</text>
+
+              <!-- Surface & Trees & Houses -->
+              <rect x="0" y="76" width="560" height="10" fill="#7D7356"/>
+              <rect x="46" y="54" width="26" height="22" fill="#F2ECE4" stroke="#6B4C3B" stroke-width="1.5"/>
+              <polygon points="42,54 59,40 76,54" fill="#C95B3E"/>
+              <rect x="92" y="56" width="32" height="20" fill="#EDE7DD" stroke="#6B4C3B" stroke-width="1.5"/>
+              <polygon points="88,56 108,45 128,56" fill="#8C7B6B"/>
+              <circle cx="170" cy="54" r="14" fill="#2D6A4F"/><rect x="168" y="65" width="4" height="11" fill="#5C4033"/>
+              <circle cx="348" cy="55" r="13" fill="#2D6A4F"/><rect x="346" y="65" width="4" height="11" fill="#5C4033"/>
+
+              <!-- Karst Rock -->
+              <rect x="0" y="86" width="560" height="90" fill="#D2C2A8"/>
+              <g fill="#B39F82" opacity="0.65">
+                <circle cx="30" cy="105" r="3"/><circle cx="70" cy="130" r="2.5"/><circle cx="115" cy="112" r="3"/>
+                <circle cx="150" cy="148" r="2.5"/><circle cx="375" cy="115" r="3"/><circle cx="420" cy="145" r="2.5"/>
+                <circle cx="490" cy="110" r="3"/><circle cx="525" cy="150" r="3"/><circle cx="455" cy="102" r="2.5"/>
+              </g>
+              <text x="455" y="128" font-size="13" font-weight="700" fill="#0B191B" text-anchor="middle">Roca caliza</text>
+              <text x="455" y="145" font-size="11.5" fill="#475E61" text-anchor="middle">llena de poros</text>
+
+              <!-- Cenote Opening -->
+              <polygon points="185,76 332,76 346,176 172,176" fill="#F1EFE8"/>
+              <polygon points="222,76 232,76 227,96" fill="#9E8F78"/>
+              <polygon points="256,76 266,76 261,100" fill="#9E8F78"/>
+              <polygon points="288,76 298,76 293,94" fill="#9E8F78"/>
+              <text x="259" y="138" font-size="14" font-weight="800" fill="#0B191B" text-anchor="middle">Cenote</text>
+
+              <!-- Underground Aquifer -->
+              <rect x="0" y="176" width="560" height="104" fill="url(#waterG)"/>
+              <ellipse cx="259" cy="196" rx="88" ry="36" fill="#35D6B1" opacity="0.55"/>
+
+              <!-- Infiltration Arrows (Waste) -->
+              <path d="M59,88 L64,185" stroke="#C95B3E" stroke-width="2.5" class="svg-flow"/>
+              <path d="M108,88 L113,185" stroke="#C95B3E" stroke-width="2.5" class="svg-flow"/>
+              <text x="34" y="114" font-size="12.5" font-weight="700" fill="#9A3412">Desechos</text>
+
+              <!-- Subterranean Flow -->
+              <path d="M105,212 Q155,204 195,216" fill="none" stroke="#FFFFFF" stroke-width="2.5" class="svg-flow-slow"/>
+              <path d="M350,224 Q435,216 520,230" fill="none" stroke="#FFFFFF" stroke-width="2.5" class="svg-flow-slow"/>
+              <polygon points="520,230 510,225 511,235" fill="#FFFFFF"/>
+
+              <text x="20" y="256" font-size="13" font-weight="700" fill="#FFFFFF">Agua subterránea</text>
+              <text x="540" y="256" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="end">Hacia el mar</text>
+            </svg>
+          </div>
+          <p class="diagram-caption">Lo que pasa bajo tierra <span>termina en nuestra agua.</span></p>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Fuentes: Diario de Yucatán (2025); Convención de Ramsar, ficha 2043 «Anillo de Cenotes».</span>
+        <span class="slide-num">02 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: PROBLEMÁTICA -->
+    <section class="slide" data-title="La actividad humana ya está dañando los cenotes">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Diagnóstico ambiental</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">La actividad humana ya está <span class="accent">dañando</span> los cenotes</h2>
+        </div>
+      </div>
+
+      <div class="stats-layout">
+        <div class="card big-stat-card" data-animate="scale" style="--delay:120ms">
+          <div class="big-stat-num"><span data-count="83" data-suffix="%">83%</span></div>
+          <p class="big-stat-desc">
+            de <strong>60 cenotes monitoreados</strong> en Yucatán tenía contaminación, sobre todo por bacterias fecales.
+          </p>
+          <span class="big-stat-src">Por Esto, marzo de 2026</span>
+        </div>
+
+        <div class="grid-2x2">
+          <div class="card stat-mini" data-animate style="--delay:150ms">
+            <div class="icon-badge icon-badge--coral">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <h3>Manto freático contaminado</h3>
+            <p>Aguas negras y desechos de granjas llegan al acuífero. Cerca de megagranjas se halló <em>E. coli</em> y nitratos.</p>
+          </div>
+
+          <div class="card stat-mini" data-animate style="--delay:200ms">
+            <div class="icon-badge icon-badge--coral">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <h3>Turismo sin regulación</h3>
+            <p>Un estudio de 48 cenotes turísticos encontró contaminación fecal en todos los sitios evaluados.</p>
+          </div>
+
+          <div class="card stat-mini" data-animate style="--delay:250ms">
+            <div class="icon-badge icon-badge--coral">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </div>
+            <h3>Residuos y obras</h3>
+            <p>Basura, escombros y rellenos. Profepa reconoció daños a cavernas y ríos subterráneos por obras en 2024.</p>
+          </div>
+
+          <div class="card stat-mini" data-animate style="--delay:300ms">
+            <div class="icon-badge icon-badge--coral">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <h3>Falta de conciencia</h3>
+            <p>Pocas personas saben que la roca es porosa y que lo que se tira en la superficie llega directo al agua.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Fuentes: Por Esto (2026); Greenpeace México (2026); Revista Ingeniería UADY; Profepa vía El Imparcial (2024).</span>
+        <span class="slide-num">03 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: UN PROBLEMA DOBLE -->
+    <section class="slide" data-title="Un problema doble">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Oportunidad educativa</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">Un problema doble</h2>
+          <p class="slide-subtitle" data-animate style="--delay:120ms">
+            No se puede cuidar lo que no se conoce, y las herramientas para conocerlo no llegan a todos.
+          </p>
+        </div>
+      </div>
+
+      <div class="dual-cols">
+        <div class="card problem-card" data-animate="left" style="--delay:160ms">
+          <div class="icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          </div>
+          <h3>Conocer un cenote no es fácil</h3>
+          <ul class="clean-list">
+            <li>Visitar uno implica trasladarse y pagar entradas o guías.</li>
+            <li>Las cuevas son frágiles: cada visita presencial deja huella física o química.</li>
+            <li>Explorar bajo el agua exige equipo especializado y entrenamiento.</li>
+          </ul>
+        </div>
+
+        <div class="card problem-card" data-animate="right" style="--delay:200ms">
+          <div class="icon-badge icon-badge--blue">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <h3>La tecnología inmersiva excluye</h3>
+          <ul class="clean-list">
+            <li>Muchas experiencias 3D requieren visores VR costosos o computadoras potentes.</li>
+            <li>En escuelas y familias, el dispositivo disponible suele ser un teléfono Android sencillo.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="bridge-banner" data-animate="scale" style="--delay:260ms">
+        <strong>Cenote Vivo — La experiencia completa en el teléfono que ya tienes</strong>
+        <span>Exploración 3D + Realidad Aumentada: ligera, fluida, gratuita y sin dañar el ecosistema</span>
+      </div>
+
+      <div class="slide-footer">
+        <span>Acceso universal sin impacto ecológico</span>
+        <span class="slide-num">04 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: QUÉ ES Y QUÉ HACE EL PROYECTO -->
+    <section class="slide" data-title="¿Qué es Cenote Vivo? (Propuesta de valor)">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Qué hace el proyecto</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">¿Qué es <span class="accent">Cenote Vivo</span>?</h2>
+        </div>
+      </div>
+
+      <div class="hero-split">
+        <div>
+          <p class="slide-subtitle" style="font-size:20px; color:var(--ink); max-width:none;" data-animate style="--delay:100ms">
+            Una aplicación educativa en <strong>3D y Realidad Aumentada</strong> para Android que lleva los cenotes de Yucatán a escuelas, familias y comunidades.
+          </p>
+          <p class="slide-subtitle" style="font-size:17px; margin-top:12px;" data-animate style="--delay:150ms">
+            Recorre un cenote desde adentro, cambia su estado ecológico al instante, vive el paso del día a la noche y proyéctalo sobre cualquier mesa, sin alterar la naturaleza.
+          </p>
+
+          <div class="motto" data-animate style="--delay:210ms">
+            <span class="t1">Explora.</span> <span class="t2">Comprende.</span> <span class="t3">Cuida.</span>
+          </div>
+
+          <div class="pills-wrap" data-animate style="--delay:260ms">
+            <span class="pill pill--teal">Android 8.0+</span>
+            <span class="pill">Gratis y sin anuncios</span>
+            <span class="pill">Solo ~38 MB</span>
+            <span class="pill">Exploración 3D + Modo AR</span>
+            <span class="pill">Fluido en gama sencilla</span>
+          </div>
+        </div>
+
+        <div class="device-frame" data-animate="scale" style="--delay:180ms">
+          <img src="presentacion_assets/menu_principal.png" alt="Menú principal de Cenote Vivo en Android" />
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Interfaz principal: Acceder al cenote, Objetivo del proyecto, Créditos y Modo AR</span>
+        <span class="slide-num">05 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: APRENDER EXPERIMENTANDO -->
+    <section class="slide" data-title="Aprender experimentando (Estados del cenote)">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Experiencia interactiva de causa y efecto</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">Aprender experimentando</h2>
+          <p class="slide-subtitle" data-animate style="--delay:120ms">
+            El usuario cambia el estado del cenote y observa al instante cómo responden el agua, las plantas y los peces.
+          </p>
+        </div>
+      </div>
+
+      <div class="states-grid" id="statesGrid">
+        <div class="state-card is-selected" data-state="normal" data-animate style="--delay:140ms">
+          <img src="presentacion_assets/estado_normal.png" alt="Estado Normal: 56 peces activos" />
+          <div class="state-meta">
+            <strong>Normal</strong>
+            <div class="state-fish"><span data-count="56">56</span>peces activos</div>
+          </div>
+          <div class="state-params">Agua cristalina · Vegetación viva · Ecosistema sano</div>
+        </div>
+
+        <div class="state-card" data-state="danado" data-animate style="--delay:200ms">
+          <img src="presentacion_assets/estado_danado.png" alt="Estado Dañado: 28 peces más lentos y escombros" />
+          <div class="state-meta">
+            <strong>Dañado</strong>
+            <div class="state-fish"><span data-count="28">28</span>más lentos</div>
+          </div>
+          <div class="state-params">Agua turbia · Escombros en el fondo · Fauna alterada</div>
+        </div>
+
+        <div class="state-card" data-state="contaminado" data-animate style="--delay:260ms">
+          <img src="presentacion_assets/estado_contaminado.png" alt="Estado Contaminado: 8 peces casi inmóviles" />
+          <div class="state-meta">
+            <strong>Contaminado</strong>
+            <div class="state-fish"><span data-count="8">8</span>casi inmóviles</div>
+          </div>
+          <div class="state-params">Agua oscura · Pérdida de plantas · Ecosistema en riesgo</div>
+        </div>
+      </div>
+
+      <div class="learning-compare" data-animate style="--delay:310ms">
+        <div class="card learning-box">
+          <strong>Concientización pasiva</strong>
+          <p>Leer un cartel o ver un video: la información se olvida pronto al no haber interacción.</p>
+        </div>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#14B8A6" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        <div class="card learning-box learning-box--active">
+          <strong>Aprendizaje activo</strong>
+          <p>Tomar una decisión y ver su consecuencia inmediata: la relación causa y efecto se vuelve visible.</p>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Haz clic en cualquiera de las 3 tarjetas para destacar su estado · Representación visual educativa</span>
+        <span class="slide-num">06 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: LIGERO, EFICIENTE Y PENSADO PARA TODOS -->
+    <section class="slide" data-title="Ligero, eficiente y pensado para tu teléfono">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Ligero, eficiente y accesible</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">Pensado para el <span class="accent">teléfono que ya tienes</span></h2>
+          <p class="slide-subtitle" data-animate style="--delay:120ms">
+            Diseñado para funcionar con fluidez en teléfonos Android sencillos, sin equipos costosos ni pausas.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-3x2">
+        <div class="card tech-card" data-animate style="--delay:140ms">
+          <div>
+            <div class="tech-card-head">
+              <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/></svg></div>
+              <span class="tech-metric">Optimizado</span>
+            </div>
+            <h3>Geometría ligera</h3>
+            <p>Rocas, estalactitas y peces modelados con el detalle justo para lucir reales sin pesar en el celular.</p>
+          </div>
+        </div>
+
+        <div class="card tech-card" data-animate style="--delay:185ms">
+          <div>
+            <div class="tech-card-head">
+              <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+              <span class="tech-metric">-60% carga</span>
+            </div>
+            <h3>Ahorro inteligente</h3>
+            <p>Los elementos lejanos o fuera de vista reducen su esfuerzo automáticamente para mantener la fluidez.</p>
+          </div>
+        </div>
+
+        <div class="card tech-card" data-animate style="--delay:230ms">
+          <div>
+            <div class="tech-card-head">
+              <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.46-3.44 6-7 6-3.56 0-7.56-2.54-8.5-6z"/></svg></div>
+              <span class="tech-metric">56 peces</span>
+            </div>
+            <h3>Vida sin esfuerzo</h3>
+            <p>Todo el cardumen nada de forma continua y natural sin cálculos pesados ni alto consumo de batería.</p>
+          </div>
+        </div>
+
+        <div class="card tech-card" data-animate style="--delay:275ms">
+          <div>
+            <div class="tech-card-head">
+              <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+              <span class="tech-metric">Inmediato</span>
+            </div>
+            <h3>Reacción al instante</h3>
+            <p>Cambiar entre sano, dañado o contaminado actualiza el agua, la neblina y las plantas sin trabas.</p>
+          </div>
+        </div>
+
+        <div class="card tech-card" data-animate style="--delay:320ms">
+          <div>
+            <div class="tech-card-head">
+              <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+              <span class="tech-metric"><span data-count="38" data-suffix=" MB">38 MB</span></span>
+            </div>
+            <h3>Solo 38 MB</h3>
+            <p>Ocupa muy poco espacio y funciona desde Android 8.0, lista para descargar en segundos en cualquier aula.</p>
+          </div>
+        </div>
+
+        <div class="card tech-card" data-animate style="--delay:365ms">
+          <div>
+            <div class="tech-card-head">
+              <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+              <span class="tech-metric">100% Gratis</span>
+            </div>
+            <h3>Sin barreras ni anuncios</h3>
+            <p>Acceso libre para estudiantes, docentes y familias, eliminando costos de traslado o equipo especial.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Eficiencia comprobada para teléfonos Android cotidianos, sin visores ni computadoras potentes</span>
+        <span class="slide-num">07 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: UN CENOTE QUE SE SIENTE VIVO -->
+    <section class="slide" data-title="Un cenote que se siente vivo">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Experiencia inmersiva</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">Un cenote que se siente vivo</h2>
+          <p class="slide-subtitle" data-animate style="--delay:120ms">
+            Así se ve y se vive la versión móvil diseñada para correr directo en tu teléfono.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="card visual-card" data-animate style="--delay:140ms">
+          <div class="visual-media">
+            <img src="presentacion_assets/detalle_modelado_farol.png" alt="Entorno detallado del cenote" />
+          </div>
+          <div class="visual-body">
+            <h3>Entorno detallado</h3>
+            <p>Rocas, túneles, lianas, estalactitas, faroles y peces creados para transmitir la atmósfera real de un cenote.</p>
+          </div>
+        </div>
+
+        <div class="card visual-card" data-animate style="--delay:190ms">
+          <div class="visual-media">
+            <img src="presentacion_assets/detalle_shader_pez.png" alt="Acabados ligeros y peces" />
+          </div>
+          <div class="visual-body">
+            <h3>Acabados eficientes</h3>
+            <p>Textura en la roca, reflejos en el agua y color en la fauna con gran calidad visual y bajo consumo.</p>
+          </div>
+        </div>
+
+        <div class="card visual-card" data-animate style="--delay:240ms">
+          <div class="visual-media">
+            <div class="split-compare">
+              <div class="split-half">
+                <img src="presentacion_assets/ciclo_dia.png" alt="Cenote de día" />
+                <span class="split-badge">Día</span>
+              </div>
+              <div class="split-half">
+                <img src="presentacion_assets/ciclo_noche.png" alt="Cenote de noche" />
+                <span class="split-badge">Noche</span>
+              </div>
+            </div>
+          </div>
+          <div class="visual-body">
+            <h3>Luz de día y de noche</h3>
+            <p>El sol recorre el cielo y al anochecer se encienden los faroles colgantes iluminando toda la caverna.</p>
+          </div>
+        </div>
+
+        <div class="card visual-card" data-animate style="--delay:290ms">
+          <div class="visual-media">
+            <div class="split-compare">
+              <div class="split-half">
+                <img src="presentacion_assets/atmosfera_sano.png" alt="Atmósfera sana" />
+                <span class="split-badge">Sano</span>
+              </div>
+              <div class="split-half">
+                <img src="presentacion_assets/atmosfera_contaminado.png" alt="Atmósfera contaminada" />
+                <span class="split-badge">Contaminado</span>
+              </div>
+            </div>
+          </div>
+          <div class="visual-body">
+            <h3>Atmósfera reactiva</h3>
+            <p>El agua, la claridad y la vegetación cambian por completo según el estado de salud del cenote.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Capturas reales de la versión móvil estándar de Cenote Vivo</span>
+        <span class="slide-num">08 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: INTERFAZ CLARA -->
+    <section class="slide" data-title="Una interfaz clara para todos">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Fácil de usar desde el primer segundo</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">Una interfaz clara para todos</h2>
+          <p class="slide-subtitle" data-animate style="--delay:120ms">
+            Todo está a la vista y siempre en el mismo lugar, para que cualquier persona explore sin perderse.
+          </p>
+        </div>
+      </div>
+
+      <div class="ui-layout">
+        <div class="hud-annotated" data-animate="scale" style="--delay:150ms">
+          <img src="presentacion_assets/estado_normal.png" alt="Interfaz de Cenote Vivo anotada" />
+          <div class="hud-pin" style="top: 8%; left: 14%;">Volver al inicio</div>
+          <div class="hud-pin" style="top: 23%; left: 16%;">Cambiar a día o noche</div>
+          <div class="hud-pin" style="top: 12%; right: 16%;">Cambiar la vista</div>
+          <div class="hud-pin" style="top: 48%; left: 32%;">El cenote siempre al centro</div>
+          <div class="hud-pin" style="bottom: 24%; left: 32%;">Elegir el estado del cenote</div>
+        </div>
+
+        <div class="stack-3">
+          <div class="card info-row" data-animate="right" style="--delay:180ms">
+            <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></div>
+            <div>
+              <h3>Botones grandes y directos</h3>
+              <p>Fáciles de tocar, con iconos y texto claro, sin menús escondidos ni configuraciones complejas.</p>
+            </div>
+          </div>
+
+          <div class="card info-row" data-animate="right" style="--delay:240ms">
+            <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+            <div>
+              <h3>Colores de agua y naturaleza</h3>
+              <p>Paleta turquesa inspirada en los cenotes de Yucatán que mantiene toda la atención en el ecosistema.</p>
+            </div>
+          </div>
+
+          <div class="card info-row" data-animate="right" style="--delay:300ms">
+            <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="2"/></svg></div>
+            <div>
+              <h3>Cómoda en cualquier pantalla</h3>
+              <p>Se adapta automáticamente a teléfonos sencillos, pequeños o alargados sin recortar botones.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Tres perspectivas al instante: Vista actual (interior) · Alejada · Lejana</span>
+        <span class="slide-num">09 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: NUEVA AR 1/2 (TELÉFONO APUNTANDO AL LOGO + CENOTE FLOTANTE) -->
+    <section class="slide slide--dark" data-title="Realidad Aumentada: El cenote flota sobre tu mesa (AR 1/2)">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Realidad Aumentada · Experiencia en vivo</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">Realidad Aumentada: <span class="accent">el cenote flota sobre tu mesa</span></h2>
+          <p class="slide-subtitle" data-animate style="--delay:120ms">
+            Apunta la cámara de tu teléfono al logo de Cenote Vivo y haz que el cenote aparezca flotando en 3D frente a ti, sin visores ni equipo extra.
+          </p>
+        </div>
+      </div>
+
+      <div class="ar-intro-grid">
+        <div class="ar-steps">
+          <div class="card ar-step-card" data-animate="left" style="--delay:150ms">
+            <div class="ar-step-num">1</div>
+            <div>
+              <h3>Abre y apunta en segundos</h3>
+              <p>Desde el menú principal activas el <strong>Modo AR</strong> y la pantalla se acomoda automáticamente en vertical para sostener el celular con una mano.</p>
+            </div>
+          </div>
+
+          <div class="card ar-step-card" data-animate="left" style="--delay:210ms">
+            <div class="ar-step-num">2</div>
+            <div>
+              <h3>El cenote emerge sobre el logo</h3>
+              <p>Al enfocar el logo oficial de <strong>Cenote Vivo</strong> (impreso o en pantalla), la maqueta 3D del cenote aparece flotando justo encima al instante.</p>
+            </div>
+          </div>
+
+          <div class="card ar-step-card" data-animate="left" style="--delay:270ms">
+            <div class="ar-step-num">3</div>
+            <div>
+              <h3>Ligero, rápido y para todo el grupo</h3>
+              <p>Aprovecha la misma versión optimizada del cenote para correr fluido en teléfonos cotidianos y permitir que varios alumnos lo rodeen y exploren juntos.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Scene: Phone pointing at Logo with Floating Normal Cenote -->
+        <div class="ar-magic-scene" data-animate="scale" style="--delay:190ms">
+          <div class="ar-magic-stage">
+            <svg viewBox="0 0 500 390" width="100%" aria-label="Teléfono apuntando al logo de Cenote Vivo con el cenote flotando en 3D">
+              <defs>
+                <linearGradient id="tableGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#133438"/>
+                  <stop offset="100%" stop-color="#091C1E"/>
+                </linearGradient>
+                <linearGradient id="beamGrad" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="#35D6B1" stop-opacity="0.46"/>
+                  <stop offset="55%" stop-color="#14B8A6" stop-opacity="0.18"/>
+                  <stop offset="100%" stop-color="#35D6B1" stop-opacity="0.02"/>
+                </linearGradient>
+                <linearGradient id="phoneBodyGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1C3D42"/>
+                  <stop offset="100%" stop-color="#09171A"/>
+                </linearGradient>
+                <clipPath id="cenoteIslandClip">
+                  <path d="M210,72 Q260,54 330,58 Q404,62 436,84 Q454,116 444,158 Q432,196 392,208 Q326,222 258,208 Q214,196 202,156 Q192,110 210,72 Z"/>
+                </clipPath>
+                <clipPath id="miniScreenClip">
+                  <rect x="34" y="138" width="98" height="172" rx="10"/>
+                </clipPath>
+              </defs>
+
+              <!-- Table Surface -->
+              <polygon points="150,248 485,248 498,376 115,376" fill="url(#tableGrad)" stroke="rgba(53,214,177,0.22)" stroke-width="1.5"/>
+
+              <!-- Logo Card lying in perspective on the table -->
+              <g transform="translate(324, 312) scale(1.08, 0.56) rotate(-10)">
+                <ellipse cx="0" cy="6" rx="108" ry="86" fill="#000000" opacity="0.45"/>
+                <rect x="-86" y="-88" width="172" height="176" rx="16" fill="#FFFFFF" stroke="#35D6B1" stroke-width="4"/>
+                <image href="presentacion_assets/CenoteVivoTarget.jpg" x="-78" y="-80" width="156" height="160" preserveAspectRatio="xMidYMid meet"/>
+                <!-- Scan Brackets -->
+                <path d="M-96,-68 L-96,-98 L-66,-98 M66,-98 L96,-98 L96,-68 M96,68 L96,98 L66,98 M-66,98 L-96,98 L-96,68" fill="none" stroke="#35D6B1" stroke-width="5" stroke-linecap="round"/>
+              </g>
+
+              <!-- Projection Light Cone from Logo to Floating Cenote -->
+              <polygon points="248,298 400,298 446,160 202,160" fill="url(#beamGrad)"/>
+              <line x1="248" y1="298" x2="206" y2="170" stroke="#35D6B1" stroke-width="1.5" stroke-dasharray="5 6" opacity="0.7"/>
+              <line x1="400" y1="298" x2="442" y2="170" stroke="#35D6B1" stroke-width="1.5" stroke-dasharray="5 6" opacity="0.7"/>
+
+              <!-- Floating Shadow over the Logo -->
+              <ellipse cx="324" cy="296" rx="74" ry="16" fill="#041214" opacity="0.65"/>
+
+              <!-- Floating Normal Cenote 3D Island -->
+              <g class="ar-float-group">
+                <!-- Glow Ring -->
+                <ellipse cx="324" cy="214" rx="116" ry="20" fill="none" stroke="#35D6B1" stroke-width="2" opacity="0.55"/>
+                <!-- Rock Base Underside -->
+                <path d="M204,152 Q216,204 268,216 Q326,228 390,214 Q438,200 444,152 L428,176 Q326,202 220,176 Z" fill="#2A4645" stroke="#35D6B1" stroke-width="1.5"/>
+                <!-- Real Normal Cenote Image inside organic 3D silhouette -->
+                <image href="presentacion_assets/ciclo_dia.png" x="192" y="50" width="268" height="176" preserveAspectRatio="xMidYMid slice" clip-path="url(#cenoteIslandClip)"/>
+                <!-- Crisp Rock & Water Highlight Rim -->
+                <path d="M210,72 Q260,54 330,58 Q404,62 436,84 Q454,116 444,158 Q432,196 392,208 Q326,222 258,208 Q214,196 202,156 Q192,110 210,72 Z" fill="none" stroke="#35D6B1" stroke-width="2.6"/>
+                <!-- Floating Label -->
+                <rect x="262" y="24" width="124" height="22" rx="11" fill="#071C1F" stroke="#35D6B1" stroke-width="1.2"/>
+                <text x="324" y="39" font-size="11" font-weight="700" fill="#35D6B1" text-anchor="middle">Cenote 3D flotante</text>
+              </g>
+
+              <!-- Camera Aiming Rays from Phone to Logo -->
+              <line x1="140" y1="205" x2="256" y2="296" stroke="#35D6B1" stroke-width="1.6" stroke-dasharray="6 6" opacity="0.65"/>
+              <line x1="140" y1="226" x2="290" y2="338" stroke="#35D6B1" stroke-width="1.6" stroke-dasharray="6 6" opacity="0.45"/>
+
+              <!-- Smartphone Pointing at the Logo -->
+              <g transform="rotate(-12, 86, 226)">
+                <!-- Phone Shadow -->
+                <rect x="28" y="130" width="116" height="198" rx="20" fill="#000000" opacity="0.45"/>
+                <!-- Phone Body -->
+                <rect x="24" y="124" width="118" height="198" rx="19" fill="url(#phoneBodyGrad)" stroke="#35D6B1" stroke-width="2.2"/>
+                <!-- Screen Preview showing the Logo + Floating Cenote -->
+                <rect x="34" y="138" width="98" height="172" rx="10" fill="#0A2326"/>
+                <g clip-path="url(#miniScreenClip)">
+                  <image href="presentacion_assets/CenoteVivoTarget.jpg" x="45" y="218" width="76" height="76" preserveAspectRatio="xMidYMid meet" opacity="0.92"/>
+                  <ellipse cx="83" cy="210" rx="34" ry="8" fill="#35D6B1" opacity="0.35"/>
+                  <image href="presentacion_assets/ciclo_dia.png" x="39" y="152" width="88" height="58" preserveAspectRatio="xMidYMid slice"/>
+                  <rect x="39" y="152" width="88" height="58" rx="8" fill="none" stroke="#35D6B1" stroke-width="2"/>
+                </g>
+                <!-- Phone Top Speaker & Camera Indicator -->
+                <rect x="68" y="130" width="30" height="3.5" rx="2" fill="#4E7C80"/>
+                <circle cx="140" cy="212" r="5" fill="#35D6B1" opacity="0.9"/>
+              </g>
+            </svg>
+          </div>
+          <div class="ar-magic-caption">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Apunta al logo → El cenote aparece flotando en 3D</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Realidad Aumentada lista en la app · Sin visores ni hardware especial</span>
+        <span class="slide-num">10 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: NUEVA AR 2/2 + SIMULADOR INTERACTIVO -->
+    <section class="slide slide--dark" data-title="Control con los dedos en Modo AR (AR 2/2)">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Realidad Aumentada · Control con tus dedos</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">Rota, inclina y escala <span class="accent">con total fluidez</span></h2>
+          <p class="slide-subtitle" data-animate style="--delay:120ms">
+            Diseñado para explorar el cenote desde cualquier ángulo usando gestos naturales, con respuesta suave y eficiente.
+          </p>
+        </div>
+      </div>
+
+      <div class="ar-tech-grid">
+        <div style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+          <div class="ar-spec-list">
+            <div class="card ar-spec-card" data-animate style="--delay:140ms">
+              <div class="icon-badge icon-badge--dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></div>
+              <h3>Rotar e inclinar con 1 dedo</h3>
+              <p>Desliza un dedo para girar el cenote 360° e inclinarlo suavemente para mirar adentro, con tope seguro para no perder la vista.</p>
+            </div>
+
+            <div class="card ar-spec-card" data-animate style="--delay:190ms">
+              <div class="icon-badge icon-badge--dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></div>
+              <h3>Escalar con 2 dedos (pellizco)</h3>
+              <p>Junta o separa dos dedos en pantalla para acercar o alejar el tamaño del cenote al instante, de vista miniatura a primer plano.</p>
+            </div>
+
+            <div class="card ar-spec-card" data-animate style="--delay:240ms">
+              <div class="icon-badge icon-badge--dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12l2 2 4-4"/></svg></div>
+              <h3>Restablecer en un toque</h3>
+              <p>Con un solo toque vuelves al tamaño y ángulo iniciales, y los botones están protegidos para no mover el modelo por accidente.</p>
+            </div>
+
+            <div class="card ar-spec-card" data-animate style="--delay:290ms">
+              <div class="icon-badge icon-badge--dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+              <h3>Ligero y eficiente</h3>
+              <p>Optimizado para que la cámara y el modelo 3D trabajen juntos de forma fluida y sin calentamiento en celulares sencillos.</p>
+            </div>
+          </div>
+
+          <div class="pills-wrap" data-animate style="--delay:330ms">
+            <span class="pill">Pruébalo en vivo a la derecha →</span>
+            <span class="pill">Arrastra para rotar e inclinar</span>
+            <span class="pill">Desliza para cambiar la escala</span>
+          </div>
+        </div>
+
+        <!-- Live Interactive AR Gesture Simulator (Normal Cenote) -->
+        <div class="ar-phone-wrap" data-animate="scale" style="--delay:200ms">
+          <div class="ar-phone" id="arPhone">
+            <div class="ar-camera-bg"></div>
+            <div class="ar-hud-top">
+              <button type="button" class="ar-btn-ui" id="arBtnHome" title="Volver al menú principal">← Inicio</button>
+              <button type="button" class="ar-btn-ui" id="arBtnReset" title="Restablecer ángulo y tamaño">Restablecer</button>
+            </div>
+
+            <div class="ar-stage-3d" id="arStage3d">
+              <div class="ar-pivot" id="arPivot">
+                <div class="ar-target-plane">
+                  <img src="presentacion_assets/CenoteVivoTarget.jpg" alt="Logo marcador Cenote Vivo" />
+                </div>
+                <div class="ar-cenote-holo">
+                  <img src="presentacion_assets/ciclo_dia.png" alt="Cenote normal flotando sobre el logo" />
+                  <div class="ar-cenote-badge">Cenote Vivo · 3D AR</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ar-hud-bottom">
+              <div class="ar-gesture-pill">
+                <img src="presentacion_assets/IconoAR.png" alt="Icono AR" />
+                <span>1 dedo: rotar • 2 dedos: escalar</span>
+              </div>
+              <div class="ar-sim-controls no-print">
+                <span>Escala</span>
+                <input type="range" id="arScaleRange" min="0.25" max="2.2" step="0.05" value="1.0" />
+                <span id="arScaleLabel">1.00×</span>
+              </div>
+            </div>
+          </div>
+          <div class="ar-telemetry" id="arTelemetry">Giro: 0° · Inclinación: 24° · Escala: 1.00×</div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Experiencia interactiva real en Android · Arrastra y escala el visor de la derecha</span>
+        <span class="slide-num">11 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: DEL AULA A LA COMUNIDAD -->
+    <section class="slide" data-title="Del aula a la comunidad">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Impacto educativo</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">Del aula a la comunidad</h2>
+          <p class="slide-subtitle" data-animate style="--delay:120ms">
+            Alcance potencial combinando exploración 3D individual y maquetas AR compartidas.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card reach-card" data-animate style="--delay:150ms">
+          <div class="icon-badge"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>
+          <h3>Aulas</h3>
+          <p>Apoyo directo para clases de ciencias y educación ambiental: el docente proyecta el cenote, o cada alumno lo explora en su teléfono y usa el logo AR sobre la banca.</p>
+        </div>
+
+        <div class="card reach-card" data-animate style="--delay:210ms">
+          <div class="icon-badge"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></div>
+          <h3>Comunidades</h3>
+          <p>Ferias ambientales, museos comunitarios y guías locales pueden mostrar qué ocurre bajo tierra antes de visitar un cenote real.</p>
+        </div>
+
+        <div class="card reach-card" data-animate style="--delay:270ms">
+          <div class="icon-badge"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+          <h3>Difusión digital</h3>
+          <p>Página web con descarga directa para Android y código QR para compartir fácilmente en escuelas, redes y presentaciones.</p>
+        </div>
+      </div>
+
+      <div class="goal-strip" data-animate="scale" style="--delay:320ms">
+        <div class="icon-badge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+        <span>Meta: que más personas entiendan que el agua de los cenotes es el agua que bebemos.</span>
+      </div>
+
+      <div class="slide-footer">
+        <span>Educación ambiental accesible en todo Yucatán</span>
+        <span class="slide-num">12 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: DÓNDE ESTAMOS Y HACIA DÓNDE VAMOS -->
+    <section class="slide" data-title="Dónde estamos y hacia dónde vamos">
+      <div class="slide-top">
+        <div>
+          <span class="kicker" data-animate style="--delay:40ms">Estado actual del proyecto</span>
+          <h2 class="slide-title" data-animate style="--delay:80ms">Dónde estamos y hacia dónde vamos</h2>
+        </div>
+      </div>
+
+      <div class="roadmap-cols">
+        <div class="card roadmap-card" data-animate="left" style="--delay:140ms">
+          <div class="roadmap-title"><span class="dot-glow"></span> Logrado</div>
+          <ul class="check-list">
+            <li><span class="check-mark">✓</span><span>Cenote 3D completo con agua, lianas, escombros y túneles.</span></li>
+            <li><span class="check-mark">✓</span><span>Tres estados del ecosistema y 56 peces animados de forma fluida.</span></li>
+            <li><span class="check-mark">✓</span><span>Ciclo de día a noche con sol, sombras y faroles colgantes.</span></li>
+            <li><span class="check-mark">✓</span><span>Tres vistas de cámara e interfaz horizontal con botones grandes.</span></li>
+            <li><span class="check-mark">✓</span><span><strong>Modo de Realidad Aumentada listo: apunta al logo y rota o escala el cenote con tus dedos.</strong></span></li>
+            <li><span class="check-mark">✓</span><span>App ligera para Android (~38 MB) y página web con descarga directa.</span></li>
+          </ul>
+        </div>
+
+        <div class="card roadmap-card" data-animate="right" style="--delay:200ms">
+          <div class="roadmap-title"><span class="dot-glow" style="background:#0284C7; box-shadow:0 0 12px #0284C7;"></span> Lo que viene</div>
+          <div class="stack-3" style="gap:16px; margin-top:4px;">
+            <div class="next-item">
+              <div class="icon-badge icon-badge--blue"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg></div>
+              <div>
+                <strong>Lenguas e idiomas</strong>
+                <span>Maya, español e inglés para llegar a más comunidades de la península.</span>
+              </div>
+            </div>
+            <div class="next-item">
+              <div class="icon-badge icon-badge--blue"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/></svg></div>
+              <div>
+                <strong>Diferentes calidades visuales</strong>
+                <span>Opciones básica, media y alta según la capacidad de cada teléfono.</span>
+              </div>
+            </div>
+            <div class="next-item">
+              <div class="icon-badge icon-badge--blue"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.46-3.44 6-7 6-3.56 0-7.56-2.54-8.5-6z"/></svg></div>
+              <div>
+                <strong>Especies endémicas</strong>
+                <span>Incorporar fauna única de Yucatán como la dama blanca ciega y la anguila ciega.</span>
+              </div>
+            </div>
+            <div class="next-item">
+              <div class="icon-badge icon-badge--blue"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/></svg></div>
+              <div>
+                <strong>Pruebas en escuelas y teléfonos sencillos</strong>
+                <span>Validar el aprendizaje en aula junto con alumnos y docentes.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Un proyecto listo para llevar la educación ambiental a cualquier aula</span>
+        <span class="slide-num">13 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 14: CIERRE -->
+    <section class="slide" data-title="Cierre — Conocer para conservar">
+      <div class="cover-top" data-animate style="--delay:40ms">
+        <img src="presentacion_assets/CenoteVivoTarget.jpg" alt="Insignia Cenote Vivo" class="cover-badge-img" style="width:62px; height:62px;" />
+        <img src="presentacion_assets/Marista.png" alt="Universidad Marista Mérida" class="marista-logo" style="height:46px;" />
+      </div>
+
+      <div class="closing-grid">
+        <div>
+          <h2 class="closing-title" data-animate style="--delay:90ms">Conocer para conservar.</h2>
+          <div class="closing-thanks" data-animate style="--delay:150ms">Gracias. ¿Preguntas?</div>
+
+          <div class="pills-wrap" style="margin-top:24px;" data-animate style="--delay:210ms">
+            <span class="pill pill--teal">Qué hace: Educación ambiental interactiva</span>
+            <span class="pill">Cómo funciona: Ligera (38 MB), eficiente y gratuita</span>
+            <span class="pill">Modo AR: Apunta al logo y explora con tus dedos</span>
+          </div>
+
+          <div class="cover-meta" style="margin-top:28px; grid-template-columns: auto auto;" data-animate style="--delay:260ms">
+            <div class="meta-item">
+              <strong>Jorge Carlos Trujeque Díaz</strong>
+              <span>Gráficos por computadora · Quinto semestre</span>
+            </div>
+            <div class="meta-item">
+              <strong>Prof. Luis de Jesús López Hernández</strong>
+              <span>Universidad Marista de Mérida</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="qr-card" data-animate="scale" style="--delay:180ms">
+          <img src="presentacion_assets/qr_cenote_vivo.png" alt="Código QR cenote-vivo.vercel.app" />
+          <div class="qr-url">cenote-vivo.vercel.app</div>
+          <div class="qr-sub">Descarga la app y conoce el proyecto</div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Cenote Vivo · Proyecto de Educación Ambiental en 3D y Realidad Aumentada</span>
+        <span class="slide-num">14 / 14</span>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Floating Control Dock -->
+<nav class="control-dock no-print" aria-label="Controles de presentación">
+  <button type="button" class="dock-btn" id="btnPrev" title="Anterior (←)">‹ Anterior</button>
+  <span class="dock-counter" id="slideCounter">01 / 14</span>
+  <button type="button" class="dock-btn" id="btnNext" title="Siguiente (→)">Siguiente ›</button>
+  <span class="dock-sep"></span>
+  <button type="button" class="dock-btn" id="btnOverview" title="Índice de diapositivas (G)">Índice</button>
+  <button type="button" class="dock-btn" id="btnFullscreen" title="Pantalla completa (F)">Pantalla completa</button>
+  <span class="dock-sep"></span>
+  <a class="dock-btn dock-btn--primary" href="Presentacion_CenoteVivo_AR.pdf" download="Presentacion_CenoteVivo_AR.pdf" title="Descargar archivo PDF listo">⬇ Descargar PDF</a>
+  <button type="button" class="dock-btn" id="btnPrintPdf" title="Imprimir o guardar PDF desde el navegador (P)">Imprimir PDF</button>
+</nav>
+
+<!-- Slide Overview Modal -->
+<div class="overview-modal no-print" id="overviewModal" aria-hidden="true">
+  <div class="overview-header">
+    <div>
+      <h2 style="font-size:24px; font-weight:800;">Índice de diapositivas — Cenote Vivo (14)</h2>
+      <p style="font-size:13.5px; color:#9BC1C4; margin-top:4px;">Haz clic en una diapositiva para saltar directamente o presiona Esc para cerrar.</p>
+    </div>
+    <button type="button" class="dock-btn" id="btnCloseOverview">Cerrar ✕</button>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<script>
+(() => {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const stage = document.getElementById('deckStage');
+  const progressFill = document.getElementById('progressFill');
+  const counterEl = document.getElementById('slideCounter');
+  const overviewModal = document.getElementById('overviewModal');
+  const overviewGrid = document.getElementById('overviewGrid');
+  let current = 0;
+
+  // Responsive 16:9 Stage Scaling
+  function fitStage() {
+    if (window.matchMedia('print').matches) {
+      stage.style.transform = 'none';
+      return;
+    }
+    const padX = 24;
+    const padY = 82;
+    const scale = Math.min(
+      (window.innerWidth - padX) / 1280,
+      (window.innerHeight - padY) / 720,
+      1.35
+    );
+    stage.style.transform = `scale(${Math.max(0.25, scale)})`;
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  // Animated Numeric Counters on Slide Enter
+  function animateCounters(slideEl) {
+    const nodes = slideEl.querySelectorAll('[data-count]');
+    nodes.forEach((node) => {
+      const target = Number(node.dataset.count);
+      const suffix = node.dataset.suffix || '';
+      const duration = 850;
+      const start = performance.now();
+      function step(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = Math.round(target * eased);
+        node.textContent = `${val}${suffix}`;
+        if (t < 1) requestAnimationFrame(step);
+        else node.textContent = `${target}${suffix}`;
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function finishAllCounters() {
+    document.querySelectorAll('[data-count]').forEach((node) => {
+      node.textContent = `${node.dataset.count}${node.dataset.suffix || ''}`;
+    });
+  }
+
+  function goTo(index) {
+    const next = Math.max(0, Math.min(slides.length - 1, index));
+    slides.forEach((s, i) => {
+      s.classList.remove('is-active', 'is-prev');
+      if (i < next) s.classList.add('is-prev');
+    });
+    current = next;
+    slides[current].classList.add('is-active');
+    const num = String(current + 1).padStart(2, '0');
+    const total = String(slides.length).padStart(2, '0');
+    counterEl.textContent = `${num} / ${total}`;
+    progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+    animateCounters(slides[current]);
+    updateOverviewHighlight();
+  }
+
+  // Build Overview Modal
+  slides.forEach((slide, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'overview-item';
+    btn.innerHTML = `<span>DIAPOSITIVA ${String(i + 1).padStart(2, '0')}</span><strong>${slide.dataset.title || ''}</strong>`;
+    btn.addEventListener('click', () => {
+      goTo(i);
+      toggleOverview(false);
+    });
+    overviewGrid.appendChild(btn);
+  });
+
+  function updateOverviewHighlight() {
+    const items = overviewGrid.querySelectorAll('.overview-item');
+    items.forEach((el, i) => el.classList.toggle('is-current', i === current));
+  }
+
+  function toggleOverview(force) {
+    const open = typeof force === 'boolean' ? force : !overviewModal.classList.contains('is-open');
+    overviewModal.classList.toggle('is-open', open);
+    overviewModal.setAttribute('aria-hidden', String(!open));
+    updateOverviewHighlight();
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }
+
+  function exportarPDF() {
+    finishAllCounters();
+    window.print();
+  }
+
+  // Dock Buttons
+  document.getElementById('btnPrev').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('btnNext').addEventListener('click', () => goTo(current + 1));
+  document.getElementById('btnOverview').addEventListener('click', () => toggleOverview());
+  document.getElementById('btnCloseOverview').addEventListener('click', () => toggleOverview(false));
+  document.getElementById('btnFullscreen').addEventListener('click', toggleFullscreen);
+  document.getElementById('btnPrintPdf').addEventListener('click', exportarPDF);
+
+  // Keyboard Navigation
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && overviewModal.classList.contains('is-open')) {
+      toggleOverview(false);
+      return;
+    }
+    if (overviewModal.classList.contains('is-open')) return;
+    if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) {
+      e.preventDefault();
+      goTo(current + 1);
+    } else if (['ArrowLeft', 'PageUp'].includes(e.key)) {
+      e.preventDefault();
+      goTo(current - 1);
+    } else if (e.key === 'Home') {
+      goTo(0);
+    } else if (e.key === 'End') {
+      goTo(slides.length - 1);
+    } else if (e.key.toLowerCase() === 'g') {
+      toggleOverview();
+    } else if (e.key.toLowerCase() === 'f') {
+      toggleFullscreen();
+    } else if (e.key.toLowerCase() === 'p') {
+      e.preventDefault();
+      exportarPDF();
+    }
+  });
+
+  // Touch Swipe Navigation (ignoring AR phone simulator)
+  let touchStartX = null;
+  window.addEventListener('touchstart', (e) => {
+    if (e.target.closest('#arPhone')) return;
+    touchStartX = e.changedTouches[0].clientX;
+  }, { passive: true });
+  window.addEventListener('touchend', (e) => {
+    if (touchStartX === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    touchStartX = null;
+    if (Math.abs(dx) > 55) goTo(dx < 0 ? current + 1 : current - 1);
+  }, { passive: true });
+
+  // Slide 6 Interactive State Selector
+  const stateCards = document.querySelectorAll('#statesGrid .state-card');
+  stateCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      stateCards.forEach((c) => c.classList.remove('is-selected'));
+      card.classList.add('is-selected');
+    });
+  });
+
+  // Slide 11 Interactive AR Gesture Simulator (faithful to ModoARCenote.cs)
+  const arPhone = document.getElementById('arPhone');
+  const arPivot = document.getElementById('arPivot');
+  const arScaleRange = document.getElementById('arScaleRange');
+  const arScaleLabel = document.getElementById('arScaleLabel');
+  const arTelemetry = document.getElementById('arTelemetry');
+  const arBtnReset = document.getElementById('arBtnReset');
+  const arBtnHome = document.getElementById('arBtnHome');
+
+  let yaw = 0;
+  let pitch = 24;
+  let arScale = 1.0;
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  function renderAR() {
+    arPivot.style.transform = `scale(${arScale}) rotateX(${pitch}deg) rotateY(${yaw}deg)`;
+    arScaleRange.value = String(arScale);
+    arScaleLabel.textContent = `${arScale.toFixed(2)}×`;
+    arTelemetry.textContent = `Giro: ${Math.round(yaw)}° · Inclinación: ${Math.round(pitch)}° · Escala: ${arScale.toFixed(2)}×`;
+  }
+
+  arPhone.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, input')) return;
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    arPhone.setPointerCapture(e.pointerId);
+  });
+
+  arPhone.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    // Matches gradosGiroAncho / inclinacionMaxima = 75f
+    yaw += dx * 0.85;
+    pitch = Math.max(-75, Math.min(75, pitch - dy * 0.65));
+    renderAR();
+  });
+
+  const endDrag = () => { dragging = false; };
+  arPhone.addEventListener('pointerup', endDrag);
+  arPhone.addEventListener('pointercancel', endDrag);
+
+  arPhone.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    arScale = Math.max(0.25, Math.min(2.2, arScale * (e.deltaY < 0 ? 1.08 : 0.92)));
+    renderAR();
+  }, { passive: false });
+
+  arScaleRange.addEventListener('input', () => {
+    arScale = parseFloat(arScaleRange.value);
+    renderAR();
+  });
+
+  arBtnReset.addEventListener('click', () => {
+    yaw = 0; pitch = 24; arScale = 1.0;
+    renderAR();
+  });
+
+  arBtnHome.addEventListener('click', () => {
+    goTo(4); // Jump to Menu Principal slide (Slide 5)
+  });
+
+  renderAR();
+  window.addEventListener('beforeprint', finishAllCounters);
+})();
+</script>
+</body>
+</html>
