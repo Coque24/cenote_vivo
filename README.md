@@ -8,6 +8,24 @@ A través de una experiencia de exploración visual, la aplicación permite obse
 
 ---
 
+## 📱 Modo AR — Imagen Target Oficial
+
+> **¡Utiliza esta imagen para activar el Modo AR!**  
+> Abre el **Modo AR** dentro de la app **Cenote Vivo** y apunta la cámara de tu dispositivo hacia esta imagen (impresa o directamente desde esta pantalla) para proyectar el cenote en **Realidad Aumentada**.
+
+<p align="center">
+  <a href="CenoteVivoTarget.jpg">
+    <img src="CenoteVivoTarget.jpg" alt="Imagen Target Oficial para Modo AR - Cenote Vivo" width="380" />
+  </a>
+</p>
+
+<p align="center">
+  <strong>Archivo:</strong> <a href="CenoteVivoTarget.jpg"><code>CenoteVivoTarget.jpg</code></a> ·
+  <strong>Controles AR:</strong> 1 dedo para rotar/inclinar · 2 dedos (pellizco) para escalar
+</p>
+
+---
+
 ## 🎯 Objetivo del Proyecto
 Conocer los cenotes es el primer paso para cuidarlos. Este proyecto busca acercar al usuario a la realidad ambiental de la península de Yucatán, permitiéndole contrastar en tiempo real el impacto de nuestras decisiones sobre el acuífero maya.
 
